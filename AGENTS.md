@@ -9,7 +9,7 @@ apps/
   server/       FastAPI 服务端
   web/          React + Vite Web 应用
   extension/    浏览器扩展（磁力捕获）
-  agent/        本地 Agent（预留）
+  agent/        外部 Agent 接入层文档（接入手册 + 搜索 playbook，非独立服务）
 packages/
   api-contracts/  共享 API 契约（预留）
 infra/           Docker + nginx + supervisor 部署配置

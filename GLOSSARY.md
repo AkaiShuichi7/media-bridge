@@ -8,7 +8,7 @@
 ### 云盘与任务
 
 **离线任务（Offline Task）**:
-提交给 115 云盘的下载任务，以 info_hash 标识，经历 added → downloading → completed 的生命周期。
+提交给 115 云盘的下载任务，以 info_hash 标识；本地记录初始状态为 `added`（轮询集合同时兼容 `downloading`），最终收敛到四个终态之一：`completed`、`organize_failed`、`organize_skipped`、`failed`。
 _Avoid_: 下载任务、BT 任务
 
 **番号（Fanhao）**:
@@ -30,10 +30,10 @@ _Avoid_: PathIdCacheService（已删除的旧死模块名，勿再用）
 _Avoid_: p115_client（指模块文件时可用，指类时用规范名）；get_client 单例入口（已删除）
 
 **CloudService**:
-云盘能力的中立契约（app/services/cloud/base.py）。seam 两侧只流通 CloudFile / CloudTask 中立类型，115 原始 dict 形状与原生状态码被 P115CloudService 适配器挡在 seam 之内；调用方不得出现 fid/n/sz/cid 等短名字段或 `status == 2` 之类裸数值比较。
+云盘能力的中立契约（app/services/cloud/base.py）。seam 两侧只流通 CloudFile / CloudTask 中立类型，115 原始 dict 形状与原生状态码被 P115CloudService 适配器挡在 seam 之内；调用方不得出现 fid/n/s/cid/pid 等短名字段或 `status == 2` 之类裸数值比较。
 
 **CloudTaskStatus**:
-云任务的中立状态枚举（PENDING / DOWNLOADING / COMPLETED / FAILED），由适配器从 115 原生状态码翻译而来。对外 API 数值口径（2=完成、负数=失败）由 schemas/api.py 映射层统一换算。
+云任务的中立状态枚举（PENDING / DOWNLOADING / COMPLETED / FAILED），由适配器从 115 原生状态码翻译而来。对外 API 数值口径（2=完成、负数=-1=失败、1=等待中、0=下载中）由 `app/schemas/cloud_types.py` 中的 `cloud_task_status_from_code` / `cloud_task_status_to_code` 统一换算。
 _Avoid_: 直接读写 115 原生状态 int
 
 **OfflineTaskService**:
@@ -54,4 +54,4 @@ _Avoid_: message 字符串约定的裸 dict 返回
 ### 扩展（apps/extension）
 
 **磁力捕获（Magnet Capture）**:
-从任意网页的用户复制行为中提取 magnet 链接的管线：page-hook（MAIN world）→ capture（isolated）→ service worker → popup。判定规则唯一实现于 magnet.js，待发送状态与 badge 同步唯一拥有者是 captured-state.js。
+从任意网页的用户复制或点击行为中提取 magnet 链接的管线：page-hook（MAIN world，IIFE 打包）→ capture（isolated world，IIFE 打包，含 DOM 点击启发式）→ service worker（经 offscreen.js 按需读取剪贴板并同步 badge）→ popup。判定规则唯一实现于 `public/magnet.js`，待发送状态与 badge 同步唯一拥有者是 `public/captured-state.js`。

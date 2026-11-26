@@ -62,8 +62,9 @@ docker compose -f infra/docker-compose.yml up -d
 
 注意事项：
 
-- 部署在 HTTPS 反代之后时保持 `MEDIABRIDGE_COOKIE_SECURE=true`；仅本地 HTTP 环境才设 false
-- FastAPI 文档端点（`/docs`、`/redoc`、`/openapi.json`）未通过内置 Nginx 暴露，除非确有必要不要加到公网反代
+- 部署在 HTTPS 反代之后时保持 `MEDIABRIDGE_COOKIE_SECURE=true`；仅本地 HTTP 环境才设 `false`
+- 内置 Nginx（`infra/nginx/nginx.conf`）默认反代了 `/docs`、`/redoc`、`/openapi.json` 和 `/health`；公网部署如不需要暴露接口文档，请在外层反代屏蔽文档路径或收紧 Nginx 规则
+- 应用日志输出到容器标准输出/标准错误（`docker logs mediabridge`），`logs/` 挂载目录当前不产生文件日志
 - 使用自定义镜像名：`IMAGE_NAME=your-dockerhub-user/mediabridge:latest docker compose -f infra/docker-compose.yml up -d`
 
 ## Agent 接入
@@ -110,45 +111,53 @@ npm run build
 ## 测试
 
 ```bash
+# 服务端（221 个测试用例，15 个测试文件）
 cd apps/server
-.venv/bin/pip install pytest pytest-asyncio aiosqlite
 .venv/bin/python -m pytest tests -v
-# 覆盖：API 路由 / 认证 / 归档查询 / CloudService 契约 / 离线任务服务（含补偿回滚）
-#       / 文件过滤 / 番号解析 / 监控 / 路径缓存（含番号目录拒写与 TTL）
+
+# Web 前端（Vitest 单元测试 + Lint）
+cd apps/web
+npm test
+npm run lint
 ```
 
 ## 配置说明
 
-配置真源是 `apps/server/app/core/config.py` 与 `config.example.yaml`，顶层键为 `cloud` 与 `media`：
+配置真源是 `apps/server/app/core/config.py` 与 `apps/server/config.example.yaml`，顶层键为 `database`（可选）、`cloud` 与 `media`：
 
 ```yaml
+database:
+  url: "sqlite+aiosqlite:///./db/data.db"  # 可用环境变量 DATABASE_URL 覆盖
 cloud:
-  cookies: "你的 115 cookies"        # 可用环境变量 P115_COOKIES 覆盖
-  poll_interval_min: 60              # 轮询间隔（秒，随机区间下限）
+  poll_interval_min: 60                    # 轮询间隔（秒，随机区间下限）
   poll_interval_max: 80
+  p115:
+    cookies: "你的 115 cookies"            # 可用环境变量 P115_COOKIES 覆盖
 media:
-  min_transfer_size: 200             # 默认最小体积（MB），库级可覆盖
-  video_formats: [mp4, mkv, ...]     # 支持的视频格式
-  libraries:                         # 媒体库列表
+  min_transfer_size: 200                   # 默认最小体积（MB），库级可覆盖
+  video_formats: [mp4, mkv, ...]           # 支持的视频格式
+  libraries:                               # 媒体库列表
     - name: 电影库
       download_path: /云下载/电影
       target_path: /媒体/电影
-      type: system                   # system=直接移动；xx-<片商>=番号整理
+      min_transfer_size: 200               # <= 0 时回落到 media.min_transfer_size
+      type: system                         # system=直接移动；xx-<片商>=番号整理
   xx:
-    remove_keywords: [...]           # xx 库文件名清理关键词
+    remove_keywords: [...]                 # xx 库文件名清理关键词
 ```
 
-旧版 `p115.*` 顶层结构仍会被兼容迁移，但新配置请勿再使用。
+旧版 `p115.*`、扁平 `cloud.cookies` 等结构仍会被兼容迁移，但新配置请统一使用上述结构。
 
 ## 认证与客户端
 
-- **Web 界面**：HttpOnly 会话 Cookie（登录/登出走 `/api/auth/login` `/api/auth/logout`）
-- **浏览器扩展 / Agent**：个人访问令牌（`mb_` 前缀），`POST /api/auth/tokens` 创建、`GET` 列表、`DELETE /api/auth/tokens/{id}` 吊销；这是所有 MediaBridge 客户端统一的认证边界，与 Emby 用户无关
+- **Web 界面**：HttpOnly 会话 Cookie（登录/登出走 `/api/auth/login` `/api/auth/logout`，写请求需携带 `X-CSRF-Token`）
+- **浏览器扩展 / Agent**：个人访问令牌（`mb_` 前缀），`POST /api/auth/tokens` 创建、`GET /api/auth/tokens` 列表、`DELETE /api/auth/tokens/{id}` 吊销；这是所有 MediaBridge 客户端统一的认证边界，与 Emby 用户无关
 
 ## 开发约定
 
 - 提交遵循 Conventional Commits（`feat:` / `fix:` / `chore:` / `refactor:` / `docs:`），小步提交
 - 领域术语以根目录 `GLOSSARY.md` 为准（如"番号"、"临时目录"、"CloudService"）
-- 服务端 seam 纪律：CloudService 契约之外不得出现 115 原始字段（`fid`/`n`/`sz`/`cid` 等），字段翻译只发生在适配器内
+- 服务端 seam 纪律：CloudService 契约之外不得出现 115 原始字段（`fid`/`n`/`s`/`cid`/`pid` 等），字段翻译只发生在适配器内
 - 流程变更须同步 `docs/architecture/project-flow.md` 与 HTML 视觉版，以代码实现为准
-- 镜像发布：根 Docker workflow 仅在 `apps/server`、`apps/web`、`infra` 或 workflow 自身变更时构建统一镜像；扩展与 Agent 后续使用独立 workflow
+- 镜像与扩展发布：`.github/workflows/docker-publish.yml` 在 `apps/server`、`apps/web`、`infra`、`.dockerignore` 或 workflow 自身变更时构建统一 Docker 镜像；`.github/workflows/extension-package.yml` 在 `apps/extension` 变更时自动构建并更新 `browser-extension` prerelease
+- 完整技术文档集见 [`docs/README.md`](docs/README.md)（架构、API 参考、配置部署、客户端接入）

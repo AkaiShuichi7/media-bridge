@@ -19,8 +19,7 @@ MediaBridge 是「按媒体库规则运行的 115 下载-归档管线」；agent
 
 ## 服务地址
 
-- 局域网：`http://10.10.10.20:21101`
-- 公网（npm 反代）：`https://mbf.zcore.top`
+通过运行环境的配置/环境变量指定你的 MediaBridge 实例地址（如局域网 `http://<host>:8080` 或 HTTPS 反代域名 `https://<your-domain>`），避免在公共仓库文档中硬编码私有地址。
 
 ## 接口清单
 
@@ -50,7 +49,7 @@ GET /api/agent/archive/query?q=<番号|关键词>&limit=20
         "kind": "archived",
         "title": "MUDR-359.mp4",
         "library_name": "xx-MOODYZ",
-        "path": "/媒体/xx-MOODYZ/MUDR-359/MUDR-359.mp4",
+        "path": "/media/xx/日韩/MOODYZ/MUDR-359/MUDR-359.mp4",
         "info_hash": "…",
         "occurred_at": "2026-10-18T12:00:00"
       }
@@ -59,7 +58,7 @@ GET /api/agent/archive/query?q=<番号|关键词>&limit=20
 }
 ```
 
-**解读口径**：`total=0` → 未收录，可以找资源；`archived` 命中 → 已有，报告用户并附路径；`in_flight` → 正在下载，不要重复提交；`failed` → 已尝试过但失败，报告失败历史，由用户决定是否重试。
+**解读口径**：`total=0` → 未收录，可以找资源；`archived` 命中 → 已有，报告用户并附路径；`in_flight` → 正在下载，不要重复提交；`failed` → 已尝试过但失败，报告失败历史，由用户决定是否重试；`skipped` → 曾整理跳过（如番号未识别或目标已存在），报告记录由用户决定是否重新处理。
 
 ### 提交下载
 
@@ -76,10 +75,12 @@ POST /api/tasks
 
 | 接口 | 用途 |
 |---|---|
-| `GET /api/tasks` | 任务列表（数值状态口径：2=完成、负数=失败、其余=进行中） |
+| `GET /api/tasks` | 任务列表（数值状态口径：2=完成、负数=失败、1=等待中、0=下载中） |
+| `GET /api/tasks/{task_id}` | 按 `info_hash` 查询单个任务详情（含 `file_id` 与 `path`） |
 | `GET /api/organize/records` | 整理记录（确认「归档到哪了」的事实来源） |
 | `GET /api/libraries` | 媒体库列表（含 system / xx-片商 类型） |
 | `GET /api/status` | 服务与监控健康状态（提交前探活） |
+| `GET /api/version` | 服务版本信息（注意：直接返回 `{"name","version"}`，不包 `ApiResponse`） |
 
 ## 标准工作流
 
@@ -98,6 +99,6 @@ POST /api/tasks
 |---|---|---|
 | 401 | 未认证/令牌无效 | 检查 Bearer 头；令牌可能已被吊销 |
 | 403 | CSRF 校验失败 | Bearer 令牌不需要 CSRF；出现即说明误用了会话 Cookie 方式 |
-| 404 | 媒体库不存在 | 用 `GET /api/libraries` 核对库名 |
+| 404 | 媒体库或任务不存在 | 提交时用 `GET /api/libraries` 核对库名；查详情时确认 `task_id` |
 | 422 | 参数校验失败 | 检查必填参数 |
 | 500 | 云端/落库失败 | 原样报告 message 给用户，不要自动重试提交 |
