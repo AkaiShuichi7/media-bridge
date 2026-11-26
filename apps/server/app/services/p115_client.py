@@ -36,7 +36,7 @@ class P115Client:
             path_cache: 路径缓存；不传时自建（绑定全局数据库 session 工厂）
         """
         self._cookies = cookies
-        # p115client 0.0.9.4.9.1 accepts cookies directly; the obsolete
+        # p115client accepts cookies directly; the obsolete
         # check_for_relogin keyword prevents the container from starting.
         self._client = P115SyncClient(cookies)
         # 缓存依赖注入：测试可传内存实现；生产默认绑定全局数据库

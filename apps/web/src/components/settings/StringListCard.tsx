@@ -24,6 +24,8 @@ interface StringListCardProps {
   addButtonLabel: string
   addDialogTitle: string
   editDialogTitle: string
+  /** 删除确认标题中使用的条目名称（如「视频格式」「清理关键词」） */
+  itemLabel?: string
   inputLabel: string
   inputPlaceholder: string
   emptyText: string
@@ -51,6 +53,7 @@ export function StringListCard({
   addButtonLabel,
   addDialogTitle,
   editDialogTitle,
+  itemLabel,
   inputLabel,
   inputPlaceholder,
   emptyText,
@@ -131,7 +134,7 @@ export function StringListCard({
   const confirmDelete = (item: string) => {
     setConfirm({
       open: true,
-      title: `删除${inputLabel}`,
+      title: `删除${itemLabel ?? title}`,
       description: `确定要删除 "${item}" 吗？此操作可能会影响文件整理功能。`,
       confirmText: '确认删除',
       onConfirm: () => {

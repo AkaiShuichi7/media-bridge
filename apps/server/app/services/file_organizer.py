@@ -454,30 +454,3 @@ class FileOrganizer:
         except Exception as e:
             logger.warning(f"检索整理记录失败，归档查询将不含记录侧命中: {e}")
             return []
-
-    async def cleanup_source(
-        self, task_id: str, info_hash: str, source_files: list
-    ) -> None:
-        """
-        清理源文件和离线任务
-
-        Args:
-            task_id: 任务 ID
-            info_hash: 离线任务 hash
-            source_files: 源文件列表
-        """
-        for file in source_files:
-            file_id = file.file_id
-            file_name = file.name
-            logger.debug(f"准备删除源文件: file_id={file_id}, file_name={file_name}")
-            try:
-                await self._client.delete_file(file_id)
-                logger.info(f"源文件 {file_name} 已删除")
-            except Exception as e:
-                logger.error(f"删除源文件 {file_name} 失败: {e}")
-
-        try:
-            await self._client.delete_offline_task(info_hash)
-            logger.info(f"离线任务 {task_id} 已删除")
-        except Exception as e:
-            logger.error(f"删除离线任务 {task_id} 失败: {e}")

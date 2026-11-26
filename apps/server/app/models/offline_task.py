@@ -19,12 +19,8 @@ class OfflineTask(Base):
     __tablename__ = "offline_task"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    # BT 任务的 info_hash（40 位 hex），可能为 NULL
-    # - API 不稳定，可能不总是返回
-    # - magnet 链接可能格式异常，解析失败
-    # - 允许先创建任务，后续补齐 info_hash
-    # 移除 unique 约束：SQLite 中多个 NULL 会违反约束
-    # 保持非唯一索引提高查询性能
+    # BT 任务的 info_hash（40 位 hex），允许为 NULL（如异常磁力链接解析失败时）
+    # SQLite / PostgreSQL 的 UNIQUE 约束允许多个 NULL，同时保证非空 info_hash 唯一
     info_hash = Column(String(64), nullable=True, unique=True)
     name = Column(String(512))
     library_name = Column(String(255))

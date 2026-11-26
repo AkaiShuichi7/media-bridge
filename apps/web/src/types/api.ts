@@ -79,12 +79,19 @@ export interface TaskListResponse {
 }
 
 /** 任务详情响应（扩展任务列表项） */
-export type TaskDetailResponse = TaskItem
+export interface TaskDetailResponse extends TaskItem {
+  /** 文件或目录 ID */
+  file_id?: string | null
+  /** 下载路径 */
+  path?: string | null
+}
 
 /** 整理记录项 */
 export interface OrganizeRecordItem {
   /** 记录 ID */
   id: number
+  /** 文件名 */
+  file_name: string
   /** 原始文件名 */
   original_name: string
   /** 整理后文件名 */
@@ -105,8 +112,6 @@ export interface OrganizeRecordItem {
 export interface OrganizeRecordsResponse {
   records: OrganizeRecordItem[]
   total: number
-  page: number
-  page_size: number
 }
 
 /** 115网盘配置 */

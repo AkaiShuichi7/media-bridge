@@ -292,6 +292,7 @@ export default function Settings() {
                 addButtonLabel="添加格式"
                 addDialogTitle="添加视频格式"
                 editDialogTitle="编辑视频格式"
+                itemLabel="视频格式"
                 inputLabel="输入要添加的视频格式扩展名（如 mp4、mkv）"
                 inputPlaceholder="请输入格式（如 mp4）"
                 emptyText="暂无视频格式"
@@ -451,7 +452,8 @@ export default function Settings() {
           addButtonLabel="添加关键词"
           addDialogTitle="添加清理关键词"
           editDialogTitle="编辑清理关键词"
-          inputLabel="包含此关键词的文件名将不会被清理"
+          itemLabel="清理关键词"
+          inputLabel="整理时会从文件名中移除此关键词"
           inputPlaceholder="请输入关键词（如 hhd800.com@）"
           emptyText="未配置清理关键词"
           items={removeKeywords}

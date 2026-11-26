@@ -38,7 +38,8 @@ async function readClipboard() {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'magnet-captured') {
-    // badge 已由 captured-state.storeCapturedMagnet 同步，这里只负责唤起 popup
+    // content script 无 chrome.action 权限，由 service worker 统一经 captured-state 同步 badge
+    void syncBadgeFromStorage()
     // Chrome 127+ lets an extension open its action popup from this user
     // initiated capture path. Older browsers keep the badge as a fallback.
     if (typeof chrome.action.openPopup === 'function' && Date.now() - lastPopupOpenedAt > 500) {
@@ -59,5 +60,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 })
 
-// 启动时校准 badge 与存储的一致性
+// 启动及安装/更新时校准 badge 与存储的一致性
 chrome.runtime.onStartup.addListener(() => void syncBadgeFromStorage())
+chrome.runtime.onInstalled?.addListener(() => void syncBadgeFromStorage())

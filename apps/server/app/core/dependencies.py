@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from fastapi import Request
 
 if TYPE_CHECKING:
-    from app.core.config import AppConfig
+    from app.core.config import Config
     from app.services.p115_client import P115Client
     from app.services.cloud.p115 import P115CloudService
     from app.services.offline_task_service import OfflineTaskService
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from app.services.file_organizer import FileOrganizer
 
 
-def get_config(request: Request) -> "AppConfig":
+def get_config(request: Request) -> "Config":
     return request.app.state.container.config
 
 

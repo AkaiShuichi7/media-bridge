@@ -1,11 +1,11 @@
 /**
- * @description 捕获脚本（isolated world 注入）
+ * @description 捕获脚本（isolated world 注入，经 Vite 打包为独立 IIFE 经典脚本）
  * @responsibility 消费 page-hook 转发的复制事件与页面点击启发式，
  *               判定与状态写入分别复用 magnet.js 与 captured-state.js，
  *               本文件只保留事件接线和去抖
  */
-import { normalizeMagnet } from './magnet.js'
-import { storeCapturedMagnet } from './captured-state.js'
+import { normalizeMagnet } from '../../public/magnet.js'
+import { storeCapturedMagnet } from '../../public/captured-state.js'
 
 // 去抖状态：同一磁力 2 秒内只记录一次
 let lastCapturedValue = ''

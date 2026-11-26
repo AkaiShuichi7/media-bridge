@@ -1,10 +1,10 @@
 /**
- * @description 页面钩子（MAIN world 注入）
+ * @description 页面钩子（MAIN world 注入，经 Vite 打包为独立 IIFE 经典脚本）
  * @responsibility 劫持页面剪贴板写入/copy 行为，把可能的磁力链接
  *               通过 postMessage 转发给 isolated world 的 capture.js；
- *               判定规则复用 magnet.js（模块方式加载，见 vite 打包）
+ *               判定规则复用 magnet.js（唯一实现）
  */
-import { normalizeMagnet } from './magnet.js'
+import { normalizeMagnet } from '../../public/magnet.js'
 
 const emit = (value) => {
   const magnet = normalizeMagnet(value)
